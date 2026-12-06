@@ -440,6 +440,93 @@ app.post('/api/misiones', verificarToken, verificarRol('director', 'comandante')
     });
 });
 
+// ==========================================
+// AUTENTICACIÓN CON TERCERO (GITHUB OAUTH + JWT)
+// ==========================================
+app.get('/auth/github', (req, res) => {
+    const params = new URLSearchParams({
+        client_id: process.env.GITHUB_CLIENT_ID,
+        redirect_uri: process.env.CALLBACK_URL,
+        scope: 'read:user user:email'
+    });
+
+    res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
+});
+
+app.get('/auth/github/callback', async (req, res) => {
+    const { code } = req.query;
+
+    if (!code) {
+        return res.status(400).json({
+            ok: false,
+            error: 'Falta el código de autorización de GitHub'
+        });
+    }
+
+    try {
+        // 1. Intercambiar el "code" por un access_token de GitHub
+        const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                client_id: process.env.GITHUB_CLIENT_ID,
+                client_secret: process.env.GITHUB_CLIENT_SECRET,
+                code,
+                redirect_uri: process.env.CALLBACK_URL
+            })
+        });
+
+        const tokenData = await tokenResponse.json();
+        if (!tokenData.access_token) {
+            return res.status(401).json({
+                ok: false,
+                error: 'No se pudo obtener el access_token de GitHub'
+            });
+        }
+
+        // 2. Consultar datos del usuario en GitHub
+        const userResponse = await fetch('https://api.github.com/user', {
+            headers: {
+                'Authorization': `Bearer ${tokenData.access_token}`,
+                'Accept': 'application/vnd.github+json'
+            }
+        });
+
+        const githubUser = await userResponse.json();
+        const usuarioGitHub = githubUser.login || 'usuario_github';
+
+        // 3. Asignar rol según el usuario (puedes cambiar 'NavaNino34' o dejar 'director'/'agente')
+        const rolAsignado = usuarioGitHub === 'NavaNino34' ? 'director' : 'agente';
+
+        // 4. Firmar el JWT de tu API con SECRET_KEY y expiración
+        const token = jwt.sign(
+            {
+                usuario: usuarioGitHub,
+                proveedor: 'github',
+                rol: rolAsignado
+            },
+            SECRET_KEY,
+            { expiresIn: '1h' }
+        );
+
+        return res.status(200).json({
+            ok: true,
+            mensaje: `Sesión iniciada con GitHub como ${usuarioGitHub}`,
+            proveedor: 'github',
+            rol: rolAsignado,
+            token
+        });
+    } catch (error) {
+        return res.status(500).json({
+            ok: false,
+            error: 'Error al completar la autenticación con GitHub'
+        });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
 });
