@@ -10,7 +10,7 @@ API REST desarrollada en Node.js y Express que gestiona personajes, héroes y mi
 ## Despliegue con Docker
 
 1. Clonar el repositorio y entrar a la carpeta del proyecto:
-   git clone [https://github.com/NavaNino34/api-multiverso-unidad3.git](https://github.com/NavaNino34/api-multiverso-unidad3.git)
+   git clone https://github.com/NavaNino34/api-multiverso-unidad3.git
    cd api-multiverso-unidad3
 
 2. Crear el archivo .env a partir de .env.example y completar las variables (PORT, SECRET_KEY, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, CALLBACK_URL).
