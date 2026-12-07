@@ -355,7 +355,7 @@ app.delete('/api/personajes/:id', verificarToken, verificarRol('director'), (req
 app.get('/api/heroes', (req, res) => {
     res.status(200).json({
         ok: true,
-        mensaje: 'Lista pública de héroes',
+        mensaje: 'Lista pública de héroes - Despliegue Docker v1.0',
         total: heroes.length,
         data: heroes
     });
